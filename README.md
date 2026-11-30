@@ -6,6 +6,95 @@ Website phòng khám với frontend React/Vite và backend Django REST Framework
 Chức năng đang có: đăng nhập, xem bác sĩ, đặt/hủy lịch khám, xem lịch hẹn,
 cập nhật hồ sơ bệnh nhân và mời bệnh nhân thiết lập mật khẩu qua email.
 
+## Chạy nhanh bằng Docker Desktop (demo cho giảng viên)
+
+Cài và mở **Docker Desktop**, chọn Linux containers và chờ Docker Engine chạy.
+Sau khi clone repository, tại thư mục gốc có `compose.yaml`, chạy:
+
+```powershell
+docker compose up --build -d
+docker compose ps -a
+```
+
+Lần đầu cần Internet để tải image và thư viện. Không cần cài Python, Node.js hoặc
+MySQL trên máy, không cần tạo `.env`. Truy cập:
+
+- Website: **http://localhost:8080**
+- Django Admin: **http://localhost:8080/admin/**
+
+| Vai trò | Tài khoản | Mật khẩu ban đầu |
+| --- | --- | --- |
+| Bệnh nhân có bệnh án mẫu | `demo_patient` | `ClinicDemo2026!` |
+| Bác sĩ có bệnh nhân đang chờ | `dr.jane` | `ClinicDemo2026!` |
+| Bác sĩ có bệnh án mẫu | `dr.marcus` | `ClinicDemo2026!` |
+| Bác sĩ khác | `dr.sofia`, `dr.tran` | `ClinicDemo2026!` |
+| Lễ tân | `demo_reception` | `ClinicDemo2026!` |
+| Quản trị viên (đăng nhập `/admin/`) | `demo_admin` | `ClinicDemo2026!` |
+| Bệnh nhân mẫu bổ sung | `demo_history`, `demo_checkin` | `ClinicDemo2026!` |
+
+Compose tự chờ MySQL sẵn sàng, chạy migrations, tạo dữ liệu demo, thu thập
+static files cho Django Admin, rồi khởi động backend, frontend và tác vụ
+kiểm tra lịch quá hạn. Container `setup` hoàn tất với trạng thái `Exited (0)` là bình thường.
+Các tài khoản/mật khẩu công khai này chỉ dành cho bản demo trên máy cá nhân;
+cổng web được giới hạn ở loopback, MySQL không mở cổng ra máy host.
+
+Dữ liệu ban đầu gồm hai chuyên khoa, bốn bác sĩ, một lịch sắp tới của
+`demo_patient`, một bệnh nhân đang chờ bác sĩ Jane, một lịch để thử check-in,
+một bệnh án/thuốc hoàn toàn giả lập, cùng lịch đã hủy và không đến khám.
+Ngày được tính theo lần khởi tạo đầu tiên. Lịch thử check-in ở khung tương lai
+trong hôm nay nếu còn, nếu hết giờ thì đặt vào ngày mai; lễ tân cần chọn đúng ngày.
+Dữ liệu thuốc ghi rõ chỉ phục vụ demo, không phải hướng dẫn điều trị.
+
+**Seed chạy lại không đổi mật khẩu, ngày hẹn, trạng thái đã sửa và không tạo lại
+lịch đã xóa.** Vì vậy, sau nhiều ngày, lịch mẫu có thể đã quá hạn; đây là dữ liệu
+được giữ nguyên, không phải hệ thống tự tạo lịch mới mỗi lần khởi động.
+
+Database nằm trong volume `clinic-demo_mysql-data`, tách khỏi MySQL đang cài trên máy.
+File `.env` cá nhân, SMTP và database cá nhân không được copy/mount vào container.
+Frontend gọi API cùng origin qua Nginx (`/api/`); địa chỉ backend nội bộ là `backend:8000`.
+
+Đăng ký bệnh nhân trong bản Docker mặc định **không gửi email thật**.
+Xem link thiết lập mật khẩu trong log:
+
+```powershell
+docker compose logs --tail=100 backend
+```
+
+Link dùng `http://localhost:8080`; mở trên máy đang chạy Docker.
+Không chia sẻ log chứa token. Để xử lý lời mời còn chờ, có thể chạy:
+
+```powershell
+docker compose exec backend python manage.py send_account_invitations
+```
+
+Các thao tác vận hành:
+
+```powershell
+# Xem lỗi khởi tạo hoặc dịch vụ
+docker compose logs --tail=100 setup backend expiry web db
+
+# Dừng và xóa container/network, giữ nguyên dữ liệu
+docker compose down
+
+# Chạy lại sau khi dừng
+docker compose up --build -d
+```
+
+Chỉ khi muốn **xóa toàn bộ dữ liệu của bản Docker demo** và tạo mới từ đầu:
+
+```powershell
+docker compose down --volumes
+docker compose up --build -d
+```
+
+Lệnh `--volumes` xóa cả dữ liệu đã thao tác trong demo, không dùng khi cần giữ lại.
+Nếu cổng 8080 bị chiếm, dừng ứng dụng đang dùng cổng đó trước khi chạy.
+Đây là cấu hình demo local với Gunicorn/Nginx, không phải cấu hình triển khai công khai
+(chưa có HTTPS, quản lý secret production hoặc backup vận hành).
+
+Các mục dưới đây là hướng dẫn chạy thủ công ngoài Docker; thay `.env` cá nhân
+không thay đổi cấu hình demo cố định trong `compose.yaml`.
+
 ## Bệnh nhân tự thiết lập mật khẩu qua email
 
 Lễ tân vào **Patient Registration**, nhập email thay cho mật khẩu ban đầu.
