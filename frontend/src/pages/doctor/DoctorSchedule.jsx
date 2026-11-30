@@ -17,6 +17,7 @@ import {
   MedicineBoxOutlined,
 } from '@ant-design/icons';
 import useResource from '../../hooks/useResource';
+import useExamAvailability from '../../hooks/useExamAvailability';
 import ExaminationModal from './ExaminationModal';
 import PatientSearch from '../../components/PatientSearch';
 
@@ -32,6 +33,7 @@ const STATUS_META = {
 };
 
 const DoctorSchedule = ({ onViewPatientHistory, onViewRecordDetail }) => {
+  const canExamine = useExamAvailability();
 
   const [rangeFilter, setRangeFilter] = useState('today');
   const [selectedDate, setSelectedDate] = useState(null);
@@ -108,6 +110,8 @@ const DoctorSchedule = ({ onViewPatientHistory, onViewRecordDetail }) => {
           {app.status === 'Checked-in' && (
             <Button
               aria-label="Khám bệnh"
+              disabled={!canExamine(app)}
+              title={!canExamine(app) ? 'Chưa đến giờ bắt đầu khám' : undefined}
               type="primary"
               icon={<MedicineBoxOutlined />}
               onClick={() => setExamTarget(app)}

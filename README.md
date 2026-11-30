@@ -481,6 +481,13 @@ hoàn toàn thiết kế hoặc đã sẵn sàng triển khai production.
 
 ## Lịch hẹn không đến khám
 
+Check-in sớm chỉ ghi nhận bệnh nhân đã đến. Bác sĩ chỉ được bắt đầu lập và lưu
+bệnh án từ **giờ bắt đầu** của lịch hẹn, theo thời gian backend.
+Ví dụ lịch 14:00–14:30 check-in lúc 13:45 vẫn phải chờ đến 14:00.
+Dashboard, danh sách lịch khám và nút lưu bệnh án được khóa trước thời điểm này;
+API cũng từ chối yêu cầu khám sớm. Bệnh nhân đã check-in vẫn có thể được khám
+sau giờ kết thúc khung nếu đang chờ bác sĩ.
+
 Mỗi khung khám kéo dài 30 phút. Ví dụ lịch 14:00–14:30 vẫn cho phép check-in lúc 14:30; sau 14:30, lịch còn `Confirmed` chuyển thành `No-show` (Không đến khám). Lịch đã check-in, hoàn tất hoặc hủy được giữ nguyên. Bệnh nhân, bác sĩ phụ trách và lễ tân nhận thông báo một lần khi chuyển trạng thái.
 
 Backend kiểm tra lịch quá hạn khi có yêu cầu `/api/`. Để cập nhật liên tục ngay cả khi không có người truy cập, mở thêm terminal, kích hoạt môi trường ảo, vào thư mục `backend`, rồi chạy:

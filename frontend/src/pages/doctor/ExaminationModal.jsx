@@ -17,6 +17,7 @@ import {
 import { DeleteOutlined, FileTextOutlined, MedicineBoxOutlined, PlusOutlined } from '@ant-design/icons';
 import api from '../../api';
 import useResource, { errorText } from '../../hooks/useResource';
+import useExamAvailability from '../../hooks/useExamAvailability';
 
 const { TextArea } = Input;
 
@@ -24,6 +25,7 @@ const PRIMARY_TEAL = '#4cb4b3';
 const EMPTY_MEDICATION = { medication_name: '', dosage: '', instructions: '' };
 
 const ExaminationModal = ({ open, appointment, onClose, onSuccess }) => {
+  const canExamine = useExamAvailability();
   const [diagnosis, setDiagnosis] = useState('');
   const [notes, setNotes] = useState('');
   const [prescriptions, setPrescriptions] = useState([{ ...EMPTY_MEDICATION }]);
@@ -50,6 +52,10 @@ const ExaminationModal = ({ open, appointment, onClose, onSuccess }) => {
   };
 
   const handleSubmit = async () => {
+    if (!canExamine(appointment)) {
+      message.warning('Chưa đến giờ bắt đầu khám của lịch hẹn.');
+      return;
+    }
     if (!diagnosis.trim()) {
       message.warning('Vui lòng nhập chẩn đoán bệnh trước khi hoàn thành khám.');
       return;
@@ -108,6 +114,7 @@ const ExaminationModal = ({ open, appointment, onClose, onSuccess }) => {
         </Button>,
         <Button
           key="submit"
+          disabled={!canExamine(appointment)}
           type="primary"
           loading={submitting}
           onClick={handleSubmit}

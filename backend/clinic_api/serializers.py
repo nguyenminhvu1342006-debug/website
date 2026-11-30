@@ -1,6 +1,7 @@
 from rest_framework import serializers
 from .models import Appointment, Doctor, MedicalRecord, Patient, Prescription
 from django.utils import timezone
+from datetime import datetime
 
 
 def _build_initials(full_name, fallback='U'):
@@ -165,6 +166,7 @@ class CreateMedicalRecordSerializer(serializers.Serializer):
 
 
 class DoctorAppointmentSerializer(serializers.ModelSerializer):
+    starts_at = serializers.SerializerMethodField()
     time = serializers.SerializerMethodField()
     patient_info = serializers.SerializerMethodField()
     has_medical_record = serializers.SerializerMethodField()
@@ -173,12 +175,15 @@ class DoctorAppointmentSerializer(serializers.ModelSerializer):
     class Meta:
         model = Appointment
         fields = (
-            'id', 'date', 'time', 'status',
+            'id', 'date', 'time', 'starts_at', 'status',
             'patient_info', 'has_medical_record', 'medical_record_id',
         )
 
     def get_time(self, appointment):
         return appointment.time.strftime('%H:%M') if appointment.time else ''
+
+    def get_starts_at(self, appointment):
+        return timezone.make_aware(datetime.combine(appointment.date, appointment.time)).isoformat()
 
     def get_patient_info(self, appointment):
         return _get_patient_info(appointment.patient)
