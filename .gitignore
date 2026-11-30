@@ -4,6 +4,7 @@ __pycache__/
 
 # Local environment configuration
 .env
+.env.docker
 
 # Local dependency environments and isolated browser-test databases
 node_modules/

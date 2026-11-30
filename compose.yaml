@@ -1,11 +1,14 @@
 name: clinic-demo
 
-# Demo defaults only. No env_file: the personal .env is never mounted or copied.
+# Optional SMTP-only local configuration. The personal .env is never mounted/copied.
 x-backend: &backend
   image: clinic-demo-backend:local
   build:
     context: .
     dockerfile: backend/Dockerfile
+  env_file:
+    - path: .env.docker
+      required: false
   environment: &backend-env
     DJANGO_SETTINGS_MODULE: backend.docker_settings
     DJANGO_SECRET_KEY: local-docker-demo-only-key-not-for-public-deployment
@@ -15,9 +18,6 @@ x-backend: &backend
     DB_PASSWORD: local-demo-db-password
     DB_HOST: db
     DB_PORT: "3306"
-    EMAIL_BACKEND: django.core.mail.backends.console.EmailBackend
-    FRONTEND_URL: http://localhost:8080
-    DEFAULT_FROM_EMAIL: Clinic Demo <no-reply@example.invalid>
   init: true
 
 services:
@@ -83,6 +83,11 @@ services:
     depends_on:
       backend:
         condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://127.0.0.1/api/doctors/"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
     restart: unless-stopped
 
 volumes:
