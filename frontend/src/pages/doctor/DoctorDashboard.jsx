@@ -18,6 +18,7 @@ import DoctorSchedule from './DoctorSchedule';
 import DoctorRecords from './DoctorRecords';
 import DoctorProfile from './DoctorProfile';
 import ExaminationModal from './ExaminationModal';
+import useExamAvailability from '../../hooks/useExamAvailability';
 
 const PRIMARY_TEAL = '#4cb4b3';
 const DARK_TEXT = '#333333';
@@ -38,6 +39,7 @@ const STATUS_TAGS = {
 };
 
 const DoctorDashboard = () => {
+  const canExamine = useExamAvailability();
   const navigate = useNavigate();
   const [activeMenu, setActiveMenu] = useState('Dashboard');
 
@@ -363,6 +365,8 @@ const DoctorDashboard = () => {
                       size="large"
                       icon={<MedicineBoxOutlined />}
                       onClick={() => setExamTarget(nextApp)}
+                      disabled={!canExamine(nextApp)}
+                      title={!canExamine(nextApp) ? 'Chưa đến giờ bắt đầu khám' : undefined}
                       style={{ color: '#2b6a6a', fontWeight: 'bold', border: 'none', padding: '0 28px' }}
                     >
                       Bắt đầu khám ngay
@@ -443,6 +447,8 @@ const DoctorDashboard = () => {
                                   size="small"
                                   icon={<MedicineBoxOutlined />}
                                   onClick={() => setExamTarget(app)}
+                                  disabled={!canExamine(app)}
+                                  title={!canExamine(app) ? 'Chưa đến giờ bắt đầu khám' : undefined}
                                   style={{ backgroundColor: PRIMARY_TEAL, borderColor: PRIMARY_TEAL }}
                                 >
                                   Khám bệnh

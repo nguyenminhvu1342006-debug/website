@@ -1,6 +1,6 @@
 from .appointment_expiry import overdue_filter
 from .notifications import notify_appointment
-from datetime import timedelta
+from datetime import datetime, timedelta
 from django.contrib.auth import authenticate, get_user_model
 from django.db import transaction
 from django.db.models import Case, IntegerField, Q, Value, When
@@ -423,8 +423,9 @@ class DoctorExamineView(APIView):
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
-        if appointment.date > timezone.localdate():
-            return Response({'error': 'Không thể hoàn tất lịch khám ở ngày tương lai.'}, status=400)
+        starts_at = timezone.make_aware(datetime.combine(appointment.date, appointment.time))
+        if timezone.now() < starts_at:
+            return Response({'error': 'Chưa đến giờ khám của lịch hẹn. Vui lòng chờ đến giờ bắt đầu.'}, status=400)
 
         serializer = CreateMedicalRecordSerializer(
             data=request.data,
