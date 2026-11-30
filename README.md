@@ -50,7 +50,8 @@ lịch đã xóa.** Vì vậy, sau nhiều ngày, lịch mẫu có thể đã qu
 được giữ nguyên, không phải hệ thống tự tạo lịch mới mỗi lần khởi động.
 
 Database nằm trong volume `clinic-demo_mysql-data`, tách khỏi MySQL đang cài trên máy.
-File `.env` cá nhân, SMTP và database cá nhân không được copy/mount vào container.
+File `.env` cá nhân và database cá nhân không được copy/mount vào container.
+SMTP cho Docker được cấu hình riêng bằng `.env.docker` (không đưa lên Git).
 Frontend gọi API cùng origin qua Nginx (`/api/`); địa chỉ backend nội bộ là `backend:8000`.
 
 Đăng ký bệnh nhân trong bản Docker mặc định **không gửi email thật**.
@@ -66,6 +67,59 @@ Không chia sẻ log chứa token. Để xử lý lời mời còn chờ, có th
 ```powershell
 docker compose exec backend python manage.py send_account_invitations
 ```
+
+### Gửi email thật trong Docker
+
+Người clone cần cấu hình tài khoản gửi một lần trên máy của mình. Source chỉ chứa
+file mẫu; không có mật khẩu SMTP dùng chung được đưa lên Git. Cần Docker Compose
+v2.24.0 trở lên để hỗ trợ file cấu hình tùy chọn (Docker Desktop hiện hành đã tích hợp).
+
+Tại thư mục gốc, sao chép file mẫu:
+
+```powershell
+Copy-Item .env.docker.example .env.docker
+```
+
+Mở `.env.docker`, thay hai địa chỉ Gmail bằng tài khoản gửi thực tế,
+và điền **mật khẩu ứng dụng Google**, không dùng mật khẩu đăng nhập Gmail:
+
+```dotenv
+EMAIL_BACKEND=django.core.mail.backends.smtp.EmailBackend
+EMAIL_HOST=smtp.gmail.com
+EMAIL_PORT=587
+EMAIL_HOST_USER=your-clinic@gmail.com
+EMAIL_HOST_PASSWORD="your-google-app-password"
+EMAIL_USE_TLS=True
+DEFAULT_FROM_EMAIL="Clinic <your-clinic@gmail.com>"
+FRONTEND_URL=http://localhost:8080
+```
+
+Với Gmail, bật Xác minh 2 bước rồi tạo mật khẩu tại
+[Google App Passwords](https://myaccount.google.com/apppasswords).
+Giữ `.env.docker` trên máy riêng; không chia sẻ mật khẩu trong README, screenshot,
+log hoặc PR. Nếu dùng dịch vụ SMTP khác, điền host, cổng và thông tin xác thực
+tương ứng; cấu hình hiện hỗ trợ STARTTLS (thường cổng 587).
+
+Áp dụng cấu hình:
+
+```powershell
+docker compose up --build -d
+```
+
+Lệnh trên tạo lại container khi môi trường thay đổi, giữ nguyên database.
+Chỉ `docker compose restart` không nạp lại giá trị từ file mới.
+Đăng ký bệnh nhân mới với email nhận thật hoặc bấm **Gửi lại lời mời**
+(đợi ít nhất 60 giây giữa các lần gửi). Kiểm tra hộp thư và thư rác.
+Nếu gửi thất bại, tài khoản vẫn tồn tại để thử lại; trạng thái gửi có trên danh sách bệnh nhân.
+
+File `.env.docker` được nạp vào container lúc chạy, không được đóng gói trong image.
+Khi không có file này, Docker tiếp tục dùng console email như bản demo ban đầu.
+Muốn quay về console, đặt `EMAIL_BACKEND=django.core.mail.backends.console.EmailBackend`
+trong file và chạy lại `docker compose up -d`.
+Link vẫn dùng localhost:8080, vì vậy thử mở trên máy chạy Docker; email gửi thật
+không tự làm website truy cập được từ thiết bị khác.
+
+### Dừng và chạy lại Docker
 
 Các thao tác vận hành:
 
@@ -93,7 +147,7 @@ Nếu cổng 8080 bị chiếm, dừng ứng dụng đang dùng cổng đó trư
 (chưa có HTTPS, quản lý secret production hoặc backup vận hành).
 
 Các mục dưới đây là hướng dẫn chạy thủ công ngoài Docker; thay `.env` cá nhân
-không thay đổi cấu hình demo cố định trong `compose.yaml`.
+không thay đổi cấu hình Docker. Dùng `.env.docker` cho SMTP của Docker.
 
 ## Bệnh nhân tự thiết lập mật khẩu qua email
 
