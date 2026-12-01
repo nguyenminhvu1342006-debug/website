@@ -15,7 +15,7 @@ python manage.py seed_data --include-receptionist
 ```
 
 Tài khoản mới `demo_reception` thuộc nhóm `Receptionist`, mật khẩu `ClinicDemo2026!`.
-Đăng nhập sẽ mở `/reception`. Không cấp quyền quản trị cho tài khoản này.
+Đăng nhập sẽ mở `/reception/dashboard`. Không cấp quyền quản trị cho tài khoản này.
 
 Mặc định lệnh chỉ hoạt động khi `DEBUG=True`; cấu hình Docker demo có
 `ALLOW_DEMO_SEED=True` để cho phép seed khi tắt trang debug.

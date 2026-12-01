@@ -22,6 +22,21 @@ MySQL trên máy, không cần tạo `.env`. Truy cập:
 - Website: **http://localhost:8080**
 - Django Admin: **http://localhost:8080/admin/**
 
+Đường dẫn giao diện được thống nhất theo vai trò:
+
+| Giao diện | Đường dẫn |
+| --- | --- |
+| Bệnh nhân | `/patient/dashboard` |
+| Bác sĩ | `/doctor/dashboard` |
+| Lễ tân | `/reception/dashboard` |
+| Django Admin | `/admin/` |
+| Lịch hẹn bệnh nhân (trang độc lập) | `/patient/my-appointments` |
+
+Sau đăng nhập, hệ thống tự điều hướng theo vai trò. Các link cũ `/dashboard`,
+`/reception` và `/my-appointments` tự chuyển sang đường dẫn mới, giữ query/hash.
+`/login` và `/set-password` vẫn là các trang dùng chung. Các mục sidebar hiện
+tiếp tục đổi nội dung bên trong dashboard; không phải mỗi mục đều có URL riêng.
+
 | Vai trò | Tài khoản | Mật khẩu ban đầu |
 | --- | --- | --- |
 | Bệnh nhân có bệnh án mẫu | `demo_patient` | `ClinicDemo2026!` |
@@ -320,7 +335,7 @@ Thành viên mới không cần chạy `makemigrations` khi model chưa thay đ�
 
 Mật khẩu của các tài khoản **được tạo mới** là `ClinicDemo2026!`.
 Dùng `demo_patient` để thử giao diện bệnh nhân.
-`dr.jane` đăng nhập vào `/doctor/dashboard`; `demo_reception` vào `/reception`.
+`dr.jane` đăng nhập vào `/doctor/dashboard`; `demo_reception` vào `/reception/dashboard`.
 Lệnh seed không có `--include-receptionist` vẫn chỉ tạo bác sĩ và bệnh nhân như trước.
 
 Luồng thử: bệnh nhân đặt lịch → lễ tân xem lịch trong ngày và check-in → bác sĩ

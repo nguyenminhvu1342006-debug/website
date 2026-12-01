@@ -7,16 +7,35 @@ async function login(page, username) {
   await page.getByRole('button', { name: 'Sign In' }).click();
 }
 
+test('legacy dashboard links redirect to role routes and preserve query and hash', async ({ page }) => {
+  await login(page, 'demo_patient');
+  await expect(page).toHaveURL(/\/patient\/dashboard$/);
+  await page.goto('/dashboard?source=legacy#top');
+  await expect(page).toHaveURL(/\/patient\/dashboard\?source=legacy#top$/);
+  await page.reload();
+  await expect(page.getByRole('heading', { name: /Demo Patient/ })).toBeVisible();
+  await page.goto('/my-appointments?source=legacy');
+  await expect(page).toHaveURL(/\/patient\/my-appointments\?source=legacy$/);
+  await expect(page.getByRole('heading', { name: 'My Appointments' })).toBeVisible();
+
+  await login(page, 'demo_reception');
+  await expect(page).toHaveURL(/\/reception\/dashboard$/);
+  await page.goto('/reception?source=legacy#top');
+  await expect(page).toHaveURL(/\/reception\/dashboard\?source=legacy#top$/);
+  await page.reload();
+  await expect(page.getByRole('heading', { name: /Lịch hẹn/ })).toBeVisible();
+});
+
 test('three roles stay isolated across tabs in the same browser', async ({ context }) => {
   const patient = await context.newPage();
   const doctor = await context.newPage();
   const reception = await context.newPage();
   await login(patient, 'demo_patient');
-  await expect(patient).toHaveURL(/\/dashboard$/);
+  await expect(patient).toHaveURL(/\/patient\/dashboard$/);
   await login(doctor, 'dr.jane');
   await expect(doctor).toHaveURL(/\/doctor\/dashboard$/);
   await login(reception, 'demo_reception');
-  await expect(reception).toHaveURL(/\/reception$/);
+  await expect(reception).toHaveURL(/\/reception\/dashboard$/);
 
   const identity = (page) => page.evaluate(async () => {
     const response = await fetch('http://127.0.0.1:8011/api/me/', {
@@ -51,7 +70,7 @@ test('patient sees bookings and can log out', async ({ page }, testInfo) => {
   const errors = [];
   page.on('pageerror', (error) => errors.push(error.message));
   await login(page, 'demo_patient');
-  await expect(page).toHaveURL(/\/dashboard$/);
+  await expect(page).toHaveURL(/\/patient\/dashboard$/);
   await expect(page.getByRole('heading', { name: /Demo Patient/ })).toBeVisible();
   await page.screenshot({ path: testInfo.outputPath('patient-desktop.png'), fullPage: true });
   await page.getByText('My Appointments', { exact: true }).first().click();
@@ -63,7 +82,7 @@ test('patient sees bookings and can log out', async ({ page }, testInfo) => {
 
 test('patient search dropdown recommends patients and respects doctor scope', async ({ page }) => {
   await login(page, 'demo_reception');
-  await expect(page).toHaveURL(/\/reception$/);
+  await expect(page).toHaveURL(/\/reception\/dashboard$/);
   await page.getByRole('button', { name: 'Gợi ý bệnh nhân' }).click();
   await page.locator('.ant-select-item-option-content').filter({ hasText: 'Demo Patient' }).click();
   await expect(page.getByRole('row').filter({ hasText: 'Demo Patient' })).toHaveCount(1);
@@ -84,7 +103,7 @@ test('patient search dropdown recommends patients and respects doctor scope', as
 
 test('reception checks in patient and doctor sees waiting patient', async ({ page }, testInfo) => {
   await login(page, 'demo_reception');
-  await expect(page).toHaveURL(/\/reception$/);
+  await expect(page).toHaveURL(/\/reception\/dashboard$/);
   await expect(page.getByRole('cell', { name: 'Jane Doe', exact: true })).toBeVisible();
   await page.screenshot({ path: testInfo.outputPath('reception-desktop.png'), fullPage: true });
   await page.getByRole('row').filter({ hasText: 'Demo Patient' }).getByRole('button', { name: 'Check-in', exact: true }).click();
@@ -98,7 +117,7 @@ test('reception checks in patient and doctor sees waiting patient', async ({ pag
 
 test('reception can register a new patient through the form', async ({ page }) => {
   await login(page, 'demo_reception');
-  await expect(page).toHaveURL(/\/reception$/);
+  await expect(page).toHaveURL(/\/reception\/dashboard$/);
   await page.getByRole('button', { name: 'Patient Registration', exact: true }).click();
   await page.getByRole('button', { name: 'Đăng ký bệnh nhân mới' }).click();
   await page.getByLabel('Họ và tên', { exact: true }).fill('Browser Registered');
@@ -126,7 +145,7 @@ test('reception can register a new patient through the form', async ({ page }) =
 test('mobile receptionist workspace fits viewport', async ({ page }, testInfo) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await login(page, 'demo_reception');
-  await expect(page).toHaveURL(/\/reception$/);
+  await expect(page).toHaveURL(/\/reception\/dashboard$/);
   await expect(page.getByRole('heading', { name: 'Lịch hẹn & Check-in' })).toBeVisible();
   await expect(page.getByRole('cell', { name: 'Jane Doe', exact: true })).toBeAttached();
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
@@ -135,14 +154,14 @@ test('mobile receptionist workspace fits viewport', async ({ page }, testInfo) =
 
 test('role guard refuses patient access to receptionist workspace', async ({ page }) => {
   await login(page, 'demo_patient');
-  await expect(page).toHaveURL(/\/dashboard$/);
+  await expect(page).toHaveURL(/\/patient\/dashboard$/);
   await page.goto('/reception');
-  await expect(page).toHaveURL(/\/dashboard$/);
+  await expect(page).toHaveURL(/\/patient\/dashboard$/);
 });
 
 test('expired token can refresh and invalid old token does not block login', async ({ page }) => {
   await login(page, 'demo_patient');
-  await expect(page).toHaveURL(/\/dashboard$/);
+  await expect(page).toHaveURL(/\/patient\/dashboard$/);
   await page.evaluate(() => sessionStorage.setItem('accessToken', 'expired-invalid-access'));
   await page.reload();
   await expect(page.getByRole('heading', { name: /Demo Patient/ })).toBeVisible();
@@ -154,7 +173,7 @@ test('expired token can refresh and invalid old token does not block login', asy
 
 test('patient can select doctor, date and available slot then book', async ({ page }) => {
   await login(page, 'demo_patient');
-  await expect(page).toHaveURL(/\/dashboard$/);
+  await expect(page).toHaveURL(/\/patient\/dashboard$/);
   await page.getByText('Book Appointment', { exact: true }).first().click();
   await expect(page.getByRole('heading', { name: 'Chọn bác sĩ và chuyên khoa' })).toBeVisible();
   const today = new Date();
@@ -169,7 +188,7 @@ test('patient can select doctor, date and available slot then book', async ({ pa
 
 test('medical records flow from reception check-in to doctor and patient', async ({ page, context }, testInfo) => {
   await login(page, 'demo_reception');
-  await expect(page).toHaveURL(/\/reception$/);
+  await expect(page).toHaveURL(/\/reception\/dashboard$/);
   const row = page.getByRole('row').filter({ hasText: 'Medical Browser Patient' });
   await row.getByRole('button', { name: 'Check-in', exact: true }).click();
   await expect(row.getByText('Chờ khám', { exact: true })).toBeVisible();
@@ -195,7 +214,7 @@ test('medical records flow from reception check-in to doctor and patient', async
 
   const patient = await context.newPage();
   await login(patient, 'demo_medical');
-  await expect(patient).toHaveURL(/\/dashboard$/);
+  await expect(patient).toHaveURL(/\/patient\/dashboard$/);
   await expect(patient.getByRole('cell', { name: 'Browser test diagnosis', exact: true })).toBeVisible();
   await patient.getByText('Medical Records', { exact: true }).first().click();
   await patient.getByRole('button', { name: 'Xem chi tiết', exact: true }).click();
