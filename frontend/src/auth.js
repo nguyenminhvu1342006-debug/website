@@ -2,7 +2,7 @@
 ['accessToken', 'refreshToken', 'userRole'].forEach((key) => localStorage.removeItem(key));
 
 export const roleHome = (role) => ({
-  doctor: '/doctor/dashboard', receptionist: '/reception', admin: '/reception', patient: '/dashboard',
+  doctor: '/doctor/dashboard', receptionist: '/reception/dashboard', admin: '/reception/dashboard', patient: '/patient/dashboard',
 }[role] || '/login');
 
 export function logout() {
